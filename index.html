@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang='pt-BR'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>Autopark | Dashboard Executivo</title>
+  <script src='https://cdn.plot.ly/plotly-2.35.2.min.js'></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #6b7280;
+      --line: #e7edf5;
+      --primary: #0b3a67;
+      --primary-soft: #dceaf8;
+      --accent: #2e90fa;
+      --success: #27ae60;
+      --purple: #7c4dff;
+      --orange: #ff9f43;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: Inter, Arial, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; width: 228px; background: #f8fbff; border-right: 1px solid var(--line); padding: 26px 18px; display: flex; flex-direction: column; gap: 24px; }
+    .brand { display: flex; align-items: flex-start; gap: 12px; color: var(--primary); }
+    .brand-mark { width: 12px; height: 12px; margin-top: 10px; border-radius: 4px; background: linear-gradient(135deg, var(--accent), var(--primary)); box-shadow: 0 0 0 6px rgba(46,144,250,0.10); }
+    .brand-text { display: flex; flex-direction: column; gap: 2px; }
+    .brand-main { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; color: var(--primary); }
+    .brand-sub { font-size: 13px; font-weight: 700; color: #9ca3af; letter-spacing: 0.08em; text-transform: uppercase; }
+    .sidebar-group { display: flex; flex-direction: column; gap: 10px; }
+    .sidebar-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #94a3b8; text-transform: uppercase; padding: 0 10px; }
+    .nav-link { text-decoration: none; color: #1e3a5f; padding: 12px 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .nav-link:hover { background: #edf4fb; }
+    .nav-link.active { background: #eaf2fb; color: var(--primary); }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
+    .sidebar-foot { margin-top: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: 0 12px 28px rgba(15,23,42,0.05); }
+    .sidebar-foot h4 { margin: 0 0 8px; font-size: 14px; }
+    .sidebar-foot p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .main { margin-left: 228px; width: calc(100vw - 228px); min-height: 100vh; }
+    .topbar { position: sticky; top: 0; z-index: 20; background: rgba(244,247,251,0.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .topbar-left h1 { margin: 0; font-size: 24px; letter-spacing: -0.6px; }
+    .topbar-left p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .topbar-right { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; font-size: 12px; font-weight: 700; color: #334155; box-shadow: 0 8px 20px rgba(15,23,42,0.04); }
+    .content { padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+    .hero { background: linear-gradient(135deg, #0b3a67 0%, #174d82 46%, #2e90fa 100%); color: white; border-radius: 28px; padding: 34px; box-shadow: 0 24px 54px rgba(11,58,103,0.20); display: block; }
+    .hero h2 { margin: 0 0 12px; font-size: 38px; letter-spacing: -0.9px; }
+    .hero p { margin: 0; color: rgba(255,255,255,0.88); line-height: 1.7; max-width: 920px; font-size: 18px; }
+    .hero-pills { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-pill { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.16); color: white; padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 700; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 16px 36px rgba(15,23,42,0.05); padding: 24px; }
+    .kpi-card { display: flex; flex-direction: column; gap: 18px; min-height: 240px; }
+    .kpi-card-wide { grid-column: span 2; }
+    .kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .kpi-title { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi-badge { padding: 6px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .badge-blue { background: #e8f2fd; color: var(--primary); }
+    .badge-green { background: #eaf8f0; color: var(--success); }
+    .badge-purple { background: #f1ebff; color: var(--purple); }
+    .badge-orange { background: #fff3e6; color: var(--orange); }
+    .kpi-value { font-size: 50px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+    .kpi-sub { color: var(--muted); font-size: 15px; line-height: 1.6; }
+    .progress { width: 100%; height: 10px; border-radius: 999px; background: #edf2f7; overflow: hidden; }
+    .progress > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--primary)); }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 14px; }
+    .section-head h3 { margin: 0; font-size: 22px; letter-spacing: -0.4px; }
+    .section-head p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; }
+    .grid-2-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+    .segment-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .segment-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .segment-head h4 { margin: 0; font-size: 22px; letter-spacing: -0.4px; }
+    .segment-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .summary-list { display: flex; flex-direction: column; gap: 10px; }
+    .summary-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #f8fbff; font-size: 14px; }
+    .summary-line span { color: var(--muted); font-weight: 700; }
+    .summary-line strong { color: var(--primary); font-size: 24px; letter-spacing: -0.5px; }
+    .table-wrap { overflow: auto; max-height: 460px; min-width: 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: auto; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 12px; word-break: normal; }
+    th { position: sticky; top: 0; background: white; z-index: 1; color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+    td { white-space: nowrap; }
+    .note-list { display: flex; flex-direction: column; gap: 12px; }
+    .note { background: #f8fbff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .note strong { display: block; margin-bottom: 6px; font-size: 13px; }
+    .note span { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .footer { color: #94a3b8; font-size: 12px; padding: 4px 2px 24px; }
+    @media (max-width: 1400px) {
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .grid-2, .grid-2-equal, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .sidebar { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .main { margin-left: 0; }
+      .topbar { position: static; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .kpi-card-wide { grid-column: auto; }
+    }
+    @media (max-width: 640px) {
+      .content, .topbar { padding: 18px; }
+      .kpis { grid-template-columns: 1fr; }
+      .kpi-card-wide { grid-column: auto; }
+      .hero h2 { font-size: 28px; }
+      .hero p { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class='sidebar'>
+    <div class='brand'>
+      <span class='brand-mark'></span>
+      <div class='brand-text'>
+        <span class='brand-main'>Autopark</span>
+        <span class='brand-sub'>Driva</span>
+      </div>
+    </div>
+    <div class='sidebar-group'>
+      <div class='sidebar-label'>Navegação</div>
+      <a class='nav-link active' href='#overview'><span class='dot'></span>Visão Geral</a>
+      <a class='nav-link' href='#segments'><span class='dot'></span>Segmentos</a>
+      <a class='nav-link' href='#states'><span class='dot'></span>Estados</a>
+    </div>
+    <div class='sidebar-foot'>
+      <h4>Painel executivo</h4>
+      <p>Leitura consolidada de mercado, cobertura comercial e principais frentes de expansão.</p>
+    </div>
+  </aside>
+
+  <main class='main'>
+    <div class='topbar'>
+      <div class='topbar-left'>
+        <h1>Dashboard Executivo</h1>
+        <p>Autopark • Atualizado em 28/04/2026</p>
+      </div>
+      <div class='topbar-right'>
+        <div class='chip'>Mercado-alvo: 7.679</div>
+        <div class='chip'>Mercado atingido: 2.894</div>
+        <div class='chip'>Cobertura: 37,69%</div>
+      </div>
+    </div>
+
+    <div class='content'>
+      <section id='overview' class='hero'>
+        <div>
+          <p>Uma leitura executiva do potencial de mercado, da cobertura comercial já conquistada e das frentes com maior espaço para crescimento nos segmentos prioritários.</p>
+          <div class='hero-pills'>
+            <span class='hero-pill'>Maior gap atual: SP • 2.523</span>
+            <span class='hero-pill'>Segmento líder em alvo: Comerciais</span>
+            <span class='hero-pill'>Cobertura do alvo: 37,69%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class='kpis'>
+        <div class='card kpi-card'>
+          <div class='kpi-head'><div class='kpi-title'>Mercado total</div><div class='kpi-badge badge-blue'>Universo</div></div>
+          <div class='kpi-value'>8.199</div>
+          <div class='kpi-sub'>Empresas mapeadas no recorte analisado para Shopping, Saúde e Comerciais.</div>
+        </div>
+        <div class='card kpi-card'>
+          <div class='kpi-head'><div class='kpi-title'>Mercado-alvo</div><div class='kpi-badge badge-blue'>Prioridade</div></div>
+          <div class='kpi-value'>7.679</div>
+          <div class='kpi-sub'>Mercado priorizado para atuação comercial nas praças selecionadas.</div>
+        </div>
+        <div class='card kpi-card'>
+          <div class='kpi-head'><div class='kpi-title'>Mercado atingido</div><div class='kpi-badge badge-green'>Funil</div></div>
+          <div class='kpi-value'>2.894</div>
+          <div class='kpi-sub'>Empresas exportadas da Driva dentro do Workspace da Autopark para abordagem comercial.</div>
+        </div>
+        <div class='card kpi-card'>
+          <div class='kpi-head'><div class='kpi-title'>Mercado a explorar</div><div class='kpi-badge badge-orange'>Gap</div></div>
+          <div class='kpi-value'>4.785</div>
+          <div class='kpi-sub'>Volume ainda disponível para avanço comercial nas praças prioritárias.</div>
+        </div>
+        <div class='card kpi-card kpi-card-wide'>
+          <div class='kpi-head'><div class='kpi-title'>Cobertura do alvo</div><div class='kpi-badge badge-green'>Eficiência</div></div>
+          <div class='kpi-value'>37,69%</div>
+          <div class='progress'><span style='width:37.7%'></span></div>
+          <div class='kpi-sub'>Percentual do mercado prioritário já alcançado pela atuação comercial.</div>
+        </div>
+      </section>
+
+      <section id='segments' class='stack'>
+        <div class='section-head'>
+          <div>
+            <h3>Análise por segmento</h3>
+            <p>Três visões paralelas com recortes macro específicos para cada frente comercial.</p>
+          </div>
+        </div>
+        <div class='grid-3'>
+
+      <div class='card segment-panel'>
+        <div class='segment-head'>
+          <div>
+            <h4>Shopping</h4>
+          </div>
+        </div>
+        <div class='summary-list'><div class='summary-line'><span>Mercado total</span><strong>360</strong></div><div class='summary-line'><span>Mercado-alvo</span><strong>330</strong></div><div class='summary-line'><span>Mercado atingido</span><strong>158</strong></div></div>
+        <div class='table-wrap'><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>UF</th>
+      <th>TOTAL</th>
+      <th>ALVO</th>
+      <th>ATINGIDO</th>
+      <th>% ATINGIDO</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SP</td>
+      <td>173</td>
+      <td>170</td>
+      <td>88</td>
+      <td>51,8%</td>
+    </tr>
+    <tr>
+      <td>RJ</td>
+      <td>61</td>
+      <td>58</td>
+      <td>19</td>
+      <td>32,8%</td>
+    </tr>
+    <tr>
+      <td>MG</td>
+      <td>39</td>
+      <td>29</td>
+      <td>15</td>
+      <td>51,7%</td>
+    </tr>
+    <tr>
+      <td>PR</td>
+      <td>43</td>
+      <td>37</td>
+      <td>18</td>
+      <td>48,6%</td>
+    </tr>
+    <tr>
+      <td>SC</td>
+      <td>19</td>
+      <td>18</td>
+      <td>6</td>
+      <td>33,3%</td>
+    </tr>
+    <tr>
+      <td>RS</td>
+      <td>25</td>
+      <td>18</td>
+      <td>12</td>
+      <td>66,7%</td>
+    </tr>
+  </tbody>
+</table></div>
+      </div>
+
+      <div class='card segment-panel'>
+        <div class='segment-head'>
+          <div>
+            <h4>Saúde</h4>
+          </div>
+        </div>
+        <div class='summary-list'><div class='summary-line'><span>Mercado total</span><strong>2.119</strong></div><div class='summary-line'><span>Mercado-alvo</span><strong>1.631</strong></div><div class='summary-line'><span>Mercado atingido</span><strong>1.385</strong></div></div>
+        <div class='table-wrap'><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>UF</th>
+      <th>TOTAL</th>
+      <th>ALVO</th>
+      <th>ATINGIDO</th>
+      <th>% ATINGIDO</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SP</td>
+      <td>733</td>
+      <td>707</td>
+      <td>641</td>
+      <td>90,7%</td>
+    </tr>
+    <tr>
+      <td>RJ</td>
+      <td>376</td>
+      <td>342</td>
+      <td>203</td>
+      <td>59,4%</td>
+    </tr>
+    <tr>
+      <td>MG</td>
+      <td>353</td>
+      <td>175</td>
+      <td>170</td>
+      <td>97,1%</td>
+    </tr>
+    <tr>
+      <td>PR</td>
+      <td>226</td>
+      <td>145</td>
+      <td>139</td>
+      <td>95,9%</td>
+    </tr>
+    <tr>
+      <td>SC</td>
+      <td>162</td>
+      <td>119</td>
+      <td>89</td>
+      <td>74,8%</td>
+    </tr>
+    <tr>
+      <td>RS</td>
+      <td>269</td>
+      <td>143</td>
+      <td>143</td>
+      <td>100,0%</td>
+    </tr>
+  </tbody>
+</table></div>
+      </div>
+
+      <div class='card segment-panel'>
+        <div class='segment-head'>
+          <div>
+            <h4>Comerciais</h4>
+          </div>
+        </div>
+        <div class='summary-list'><div class='summary-line'><span>Mercado total</span><strong>5.720</strong></div><div class='summary-line'><span>Mercado-alvo</span><strong>5.718</strong></div><div class='summary-line'><span>Mercado atingido</span><strong>1.351</strong></div></div>
+        <div class='table-wrap'><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>UF</th>
+      <th>TOTAL</th>
+      <th>ALVO</th>
+      <th>ATINGIDO</th>
+      <th>% ATINGIDO</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SP</td>
+      <td>3214</td>
+      <td>3214</td>
+      <td>839</td>
+      <td>26,1%</td>
+    </tr>
+    <tr>
+      <td>RJ</td>
+      <td>1060</td>
+      <td>1060</td>
+      <td>257</td>
+      <td>24,2%</td>
+    </tr>
+    <tr>
+      <td>MG</td>
+      <td>578</td>
+      <td>578</td>
+      <td>80</td>
+      <td>13,8%</td>
+    </tr>
+    <tr>
+      <td>PR</td>
+      <td>366</td>
+      <td>366</td>
+      <td>82</td>
+      <td>22,4%</td>
+    </tr>
+    <tr>
+      <td>SC</td>
+      <td>198</td>
+      <td>198</td>
+      <td>28</td>
+      <td>14,1%</td>
+    </tr>
+    <tr>
+      <td>RS</td>
+      <td>304</td>
+      <td>302</td>
+      <td>65</td>
+      <td>21,5%</td>
+    </tr>
+  </tbody>
+</table></div>
+      </div>
+
+        </div>
+      </section>
+
+      <section id='states' class='stack'>
+        <div class='section-head'>
+          <div>
+            <h3>Estados e cobertura comercial</h3>
+          </div>
+        </div>
+        <div class='card'><div>                            <div id="2c2e3b4a-2f07-4ca8-b1c9-b09c687f8476" class="plotly-graph-div" style="height:500px; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("2c2e3b4a-2f07-4ca8-b1c9-b09c687f8476")) {                    Plotly.newPlot(                        "2c2e3b4a-2f07-4ca8-b1c9-b09c687f8476",                        [{"hovertemplate":"=Mercado-alvo<br>UF=%{x}<br>Empresas=%{y}<extra></extra>","legendgroup":"Mercado-alvo","marker":{"color":"#dceaf8","opacity":0.5,"pattern":{"shape":""}},"name":"Mercado-alvo","orientation":"v","showlegend":true,"textposition":"outside","x":["SP","RJ","MG","PR","RS","SC"],"xaxis":"x","y":{"dtype":"i2","bdata":"+w+0BQ4DJALPAU8B"},"yaxis":"y","type":"bar","cliponaxis":false,"texttemplate":"%{y:.0f}","width":0.72,"opacity":0.45},{"hovertemplate":"=Mercado atingido<br>UF=%{x}<br>Empresas=%{y}<extra></extra>","legendgroup":"Mercado atingido","marker":{"color":"#0b3a67","opacity":0.5,"pattern":{"shape":""}},"name":"Mercado atingido","orientation":"v","showlegend":true,"textposition":"outside","x":["SP","RJ","MG","PR","RS","SC"],"xaxis":"x","y":{"dtype":"i2","bdata":"BgbKAb0AzwCkAG8A"},"yaxis":"y","type":"bar","cliponaxis":false,"texttemplate":"%{y:.0f}","width":0.42},{"hovertemplate":"%{x}<br>% mercado atingido: %{y:.1f}%<extra></extra>","line":{"color":"#ff9f43","width":3},"marker":{"color":"#ff9f43","size":8},"mode":"lines+markers","name":"% mercado atingido","x":["SP","RJ","MG","PR","RS","SC"],"y":{"dtype":"f8","bdata":"CrgZH/0pQ0B37ty5c2dAQNsHbI2Y8UBAYWwWVHvORUByLpTMEsJHQCbSA5WzW0JA"},"yaxis":"y2","type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"UF","font":{"size":12}},"tickfont":{"size":11},"showgrid":true,"gridcolor":"#e7edf5","zeroline":false,"categoryorder":"array","categoryarray":["SP","RJ","MG","PR","RS","SC"]},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":""},"tickfont":{"size":11},"showgrid":false,"zeroline":false,"showticklabels":false,"showline":false},"legend":{"title":{"text":""},"tracegroupgap":0,"orientation":"h","yanchor":"bottom","y":1.02,"xanchor":"left","x":0},"margin":{"t":56,"l":8,"r":8,"b":8},"barmode":"overlay","font":{"family":"Inter, Arial, sans-serif","color":"#0f172a"},"title":{"font":{"size":18,"color":"#0f172a"},"x":0.02},"height":500,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","yaxis2":{"overlaying":"y","side":"right","range":[0,68.9],"showgrid":false,"showticklabels":false,"zeroline":false,"title":{"text":""}},"annotations":[{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"38,3%","x":"SP","xanchor":"center","y":38.3280371547299,"yref":"y2","yshift":16},{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"32,8%","x":"RJ","xanchor":"center","y":32.80821917808219,"yref":"y2","yshift":16},{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"33,9%","x":"MG","xanchor":"center","y":33.887468030690535,"yref":"y2","yshift":16},{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"43,6%","x":"PR","xanchor":"center","y":43.613138686131386,"yref":"y2","yshift":16},{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"47,5%","x":"RS","xanchor":"center","y":47.51619870410367,"yref":"y2","yshift":16},{"bgcolor":"rgba(255,255,255,0.96)","bordercolor":"#ff9f43","borderpad":4,"borderwidth":1,"font":{"color":"#ff9f43","family":"Inter, Arial, sans-serif","size":13},"showarrow":false,"text":"36,7%","x":"SC","xanchor":"center","y":36.71641791044776,"yref":"y2","yshift":16}]},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+      </section>
+
+      <div class='footer'>Painel executivo para apresentação comercial da Autopark com foco em mercado potencial, cobertura e expansão.</div>
+    </div>
+  </main>
+</body>
+</html>
